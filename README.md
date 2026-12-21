@@ -38,11 +38,15 @@ transactional outbox, idempotent consumers, and integration tests on real contai
 
 ## Live
 
-- **App:** https://circl-production-5c12.up.railway.app
-- **API docs (Swagger UI):** https://circl-production-d526.up.railway.app/swagger-ui.html
-- **Sample host login:** `demo.host@circl.dev` / `circl-demo-pass`, or sign up with any email.
+- **App:** https://circl-darshan.vercel.app
+- **Demo host login:** `host.demo@circl.dev` / `host-demo-pass-123`, or sign up with any email and pick the host role.
+- **Demo guest login:** `guest.demo@circl.dev` / `guest-demo-pass-123`
 
-Hosted on free tiers (Railway, Neon, Upstash, Aiven), so the first request after a quiet period can take a few seconds.
+This demo runs on free tiers: the two containers (React frontend, Spring Boot API) on Vercel, PostgreSQL + PostGIS on Neon and Redis on Upstash. What that costs you as a visitor:
+
+- The first request after a quiet period takes about 30 seconds while the container starts.
+- There is no Kafka broker on the free plan, so in-app notifications and the live seat-count push are off. Seat counts are correct whenever the page loads or you act on it; they just do not update on their own.
+- Vercel keeps nothing on disk and the free tier caps monthly CPU, so treat this as a demo of the app, not a production deployment.
 
 ## Contents
 
