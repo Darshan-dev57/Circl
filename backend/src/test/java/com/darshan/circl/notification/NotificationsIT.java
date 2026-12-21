@@ -3,6 +3,7 @@ package com.darshan.circl.notification;
 import com.darshan.circl.TestcontainersConfig;
 import com.darshan.circl.attendance.ReconfirmReminderJob;
 import com.darshan.circl.common.outbox.ActivityEvent;
+import com.darshan.circl.common.outbox.KafkaEventPublisher;
 import com.darshan.circl.common.outbox.OutboxRelay;
 import com.darshan.circl.common.outbox.OutboxRepository;
 import com.darshan.circl.support.Activities;
@@ -193,8 +194,8 @@ class NotificationsIT {
                         ProducerConfig.MAX_BLOCK_MS_CONFIG, 1000,
                         ProducerConfig.KEY_SERIALIZER_CLASS_CONFIG, StringSerializer.class,
                         ProducerConfig.VALUE_SERIALIZER_CLASS_CONFIG, JsonSerializer.class)));
-        OutboxRelay brokenRelay = new OutboxRelay(jdbc, outbox, deadBroker, "circl.activity-events", txManager,
-                Clock.systemUTC());
+        OutboxRelay brokenRelay = new OutboxRelay(jdbc, outbox,
+                new KafkaEventPublisher(deadBroker, "circl.activity-events"), txManager, Clock.systemUTC());
 
         assertThat(brokenRelay.relayBatch(500)).isZero();
         assertThat(jdbc.queryForObject("""
