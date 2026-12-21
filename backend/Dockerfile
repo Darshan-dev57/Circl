@@ -12,4 +12,6 @@ RUN useradd --system --no-create-home circl
 COPY --from=build /src/target/circl-*.jar app.jar
 USER circl
 EXPOSE 8080
-ENTRYPOINT ["java", "-XX:MaxRAMPercentage=75", "-jar", "/app/app.jar"]
+# A container host that probes the port with a short budget needs this JVM up quickly, so it
+# runs C1 only, with a serial GC and lazy beans, rather than tuned to stay hot for hours.
+ENTRYPOINT ["java", "-XX:TieredStopAtLevel=1", "-XX:+UseSerialGC", "-Xss512k", "-XX:MaxRAMPercentage=75", "-Dspring.jmx.enabled=false", "-Dspring.main.lazy-initialization=true", "-jar", "/app/app.jar"]
