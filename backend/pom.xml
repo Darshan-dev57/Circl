@@ -76,7 +76,8 @@
         <dependency>
             <groupId>org.postgresql</groupId>
             <artifactId>postgresql</artifactId>
-            <scope>runtime</scope>
+            <!-- compile scope: the LISTEN/NOTIFY transport reads notifications through the driver's
+                 PGConnection, and the app still talks to Postgres only through JDBC -->
         </dependency>
         <dependency>
             <groupId>net.javacrumbs.shedlock</groupId>

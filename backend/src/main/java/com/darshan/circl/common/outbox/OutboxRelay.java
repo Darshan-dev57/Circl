@@ -5,7 +5,6 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.jdbc.core.JdbcTemplate;
-import org.springframework.kafka.core.KafkaTemplate;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.PlatformTransactionManager;
@@ -16,9 +15,6 @@ import java.time.Clock;
 import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
-import java.util.concurrent.ExecutionException;
-import java.util.concurrent.TimeUnit;
-import java.util.concurrent.TimeoutException;
 
 /**
  * Polls the outbox and publishes each event to Kafka, keyed by activity id so one activity's events
@@ -36,17 +32,15 @@ public class OutboxRelay {
 
     private final JdbcTemplate jdbc;
     private final OutboxRepository events;
-    private final KafkaTemplate<String, ActivityEvent> kafka;
-    private final String topic;
+    private final EventPublisher publisher;
     private final TransactionTemplate tx;
     private final Clock clock;
 
-    public OutboxRelay(JdbcTemplate jdbc, OutboxRepository events, KafkaTemplate<String, ActivityEvent> kafka,
-                       @Value("${circl.events.topic}") String topic, PlatformTransactionManager txManager, Clock clock) {
+    public OutboxRelay(JdbcTemplate jdbc, OutboxRepository events, EventPublisher publisher,
+                       PlatformTransactionManager txManager, Clock clock) {
         this.jdbc = jdbc;
         this.events = events;
-        this.kafka = kafka;
-        this.topic = topic;
+        this.publisher = publisher;
         this.tx = new TransactionTemplate(txManager);
         this.clock = clock;
     }
@@ -105,15 +99,7 @@ public class OutboxRelay {
     }
 
     private void send(OutboxEvent event) {
-        try {
-            kafka.send(topic, event.getAggregateId().toString(), ActivityEvent.from(event)).get(10, TimeUnit.SECONDS);
-        } catch (InterruptedException e) {
-            Thread.currentThread().interrupt();
-            throw new IllegalStateException("interrupted while publishing", e);
-        } catch (ExecutionException | TimeoutException e) {
-            Throwable cause = e.getCause() != null ? e.getCause() : e;
-            throw new IllegalStateException("kafka send failed: " + cause.getMessage(), e);
-        }
+        publisher.publish(event.getAggregateId().toString(), ActivityEvent.from(event));
     }
 
     private void recordFailure(UUID id, RuntimeException e) {
